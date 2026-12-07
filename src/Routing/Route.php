@@ -15,6 +15,8 @@ use SightPress\Module\Internal\Guard;
  * Handlers must return complete, accessible pages (WCAG 2.2 AA). Give a route a `permission` and core checks it
  * before the handler runs (since 0.5); without one, the handler checks access itself
  * ({@see \SightPress\Module\Access\Viewer}).
+ *
+ * Nothing a module renders is kept in the page cache unless its route says `cacheable: true` (since 0.7).
  */
 final readonly class Route
 {
@@ -38,6 +40,8 @@ final readonly class Route
 
     public bool $critical;
 
+    public bool $cacheable;
+
     /**
      * @param string                                  $name       unique route name, used to build URLs, for
      *                                                            example `events.show`
@@ -57,6 +61,17 @@ final readonly class Route
      *                                                            0.5). Needs a method that changes something (`POST`,
      *                                                            `PUT`, `PATCH` or `DELETE`); `GET` requests are never
      *                                                            held up
+     * @param bool                                    $cacheable  core may keep the route's answers to anonymous
+     *                                                            visitors in the page cache (since 0.7; off by
+     *                                                            default). Only for a public `GET` route whose answer
+     *                                                            is the same for every visitor without a session:
+     *                                                            core never stores an answer to a signed-in person, one
+     *                                                            that sets a cookie or says `private` / `no-store`,
+     *                                                            nor one to a request with a query string. Tag what it
+     *                                                            shows with {@see \SightPress\Module\Cache\CacheTags}
+     *                                                            and purge with
+     *                                                            {@see \SightPress\Module\Cache\PageCachePurger};
+     *                                                            core adds `module:<id>` itself
      */
     public function __construct(
         string $name,
@@ -66,6 +81,7 @@ final readonly class Route
         array $middleware = [],
         ?string $permission = null,
         bool $critical = false,
+        bool $cacheable = false,
     ) {
         $this->name = Guard::matches(
             $name,
@@ -120,5 +136,18 @@ final readonly class Route
             ));
         }
         $this->critical = $critical;
+
+        if ($cacheable) {
+            $problem = match (true) {
+                !in_array('GET', $checked, true) => 'it must answer GET',
+                $this->permission !== null => 'a route with a permission is never the same for every visitor',
+                $this->path === '/admin' || str_starts_with($this->path, '/admin/') => 'admin screens are never cached',
+                default => null,
+            };
+            if ($problem !== null) {
+                throw new InvalidValueException(sprintf('Route "%s" can\'t be cacheable: %s.', $name, $problem));
+            }
+        }
+        $this->cacheable = $cacheable;
     }
 }

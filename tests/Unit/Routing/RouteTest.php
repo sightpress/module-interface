@@ -29,6 +29,37 @@ final class RouteTest extends TestCase
         self::assertSame([], $route->middleware);
         self::assertNull($route->permission);
         self::assertFalse($route->critical);
+        self::assertFalse($route->cacheable);
+    }
+
+    public function testAPublicGetRouteCanOptIntoThePageCache(): void
+    {
+        self::assertTrue(new Route('events.index', '/events', EventListHandler::class, cacheable: true)->cacheable);
+        self::assertTrue(new Route('events.show', '/events/{slug}', EventListHandler::class, ['GET', 'HEAD'], cacheable: true)->cacheable);
+        self::assertTrue(new Route('events.feed', '/administration', EventListHandler::class, cacheable: true)->cacheable);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string|null, string, string}>
+     */
+    public static function uncacheableRoutes(): iterable
+    {
+        yield 'no GET' => [['POST'], null, '/events', 'it must answer GET'];
+        yield 'permission' => [['GET'], 'events.view', '/events', 'a route with a permission is never the same for every visitor'];
+        yield 'admin' => [['GET'], null, '/admin/events', 'admin screens are never cached'];
+        yield 'admin home' => [['GET'], null, '/admin', 'admin screens are never cached'];
+    }
+
+    /**
+     * @param list<string> $methods
+     */
+    #[DataProvider('uncacheableRoutes')]
+    public function testRefusesACacheableRouteThatIsNotTheSameForEveryone(array $methods, ?string $permission, string $path, string $reason): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessage('Route "e" can\'t be cacheable: ' . $reason . '.');
+
+        new Route('e', $path, EventListHandler::class, $methods, permission: $permission, cacheable: true);
     }
 
     public function testPermissionAndCritical(): void

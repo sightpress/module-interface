@@ -19,6 +19,7 @@ use SightPress\Module\Event\MediaChanged;
 use SightPress\Module\Event\MediaDeleted;
 use SightPress\Module\Event\MediaUploaded;
 use SightPress\Module\Event\MenuChanged;
+use SightPress\Module\Event\PageCachePurged;
 use SightPress\Module\Event\PageCloned;
 use SightPress\Module\Event\PageCreated;
 use SightPress\Module\Event\PageMoved;
@@ -41,9 +42,11 @@ use SightPress\Module\Event\UserErasureCancelled;
 use SightPress\Module\Event\UserErasureScheduled;
 use SightPress\Module\Exception\InvalidValueException;
 use SightPress\Module\Internal\Guard;
+use SightPress\Module\Cache\CacheTags;
 
 #[CoversNamespace('SightPress\Module\Event')]
 #[UsesClass(Guard::class)]
+#[UsesClass(CacheTags::class)]
 final class EventsTest extends TestCase
 {
     public function testPrivacyEventsCarryIdsAndDatesOnly(): void
@@ -73,6 +76,18 @@ final class EventsTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function testAPageCachePurgeNamesItsTagsOrTheWholeSite(): void
+    {
+        $tags = new PageCachePurged(['page:12', 'menu:main'], false);
+        self::assertSame([['page:12', 'menu:main'], false, null], [$tags->tags, $tags->wholeSite, $tags->actorId]);
+        self::assertTrue($tags->has('menu:main'));
+        self::assertFalse($tags->has('page:13'));
+
+        $site = new PageCachePurged([], true, 7);
+        self::assertSame([[], true, 7], [$site->tags, $site->wholeSite, $site->actorId]);
+        self::assertTrue($site->has('page:13'));
     }
 
     public function testPageEventsCarryIdsAndScalars(): void
@@ -185,6 +200,11 @@ final class EventsTest extends TestCase
         yield 'blank role' => [static fn (): object => new RoleChanged(1, null, null, ' '), 'Role must not be empty.'];
         /** @phpstan-ignore argument.type */
         yield 'bad module change' => [static fn (): object => new SiteModuleChanged('acme.events', 'Events', 'removed', null), 'Module change is not valid ("removed")'];
+        yield 'purge of nothing' => [static fn (): object => new PageCachePurged([], false), 'A page cache purge names its tags or the whole site, not both or neither.'];
+        yield 'purge of both' => [static fn (): object => new PageCachePurged(['page:1'], true), 'A page cache purge names its tags or the whole site, not both or neither.'];
+        yield 'bad purged tag' => [static fn (): object => new PageCachePurged(['page 1'], false), 'Cache tag is not valid ("page 1")'];
+        /** @phpstan-ignore argument.type */
+        yield 'purged tags map' => [static fn (): object => new PageCachePurged(['a' => 'page:1'], false), 'Purged tags must be a list.'];
         /** @phpstan-ignore argument.type */
         yield 'bad settings' => [static fn (): object => new SettingsChanged(['a' => 'site.name'], null), 'Changed settings must be a list.'];
         yield 'negative tokens' => [static fn (): object => new AssistantUsed(null, 't', 'p', 'm', -1, 0, 'ok'), 'Input tokens must not be negative (-1).'];

@@ -47,6 +47,8 @@ final class EventsModule implements ModuleInterface
         );
 
         $registrar->routes()->add(new Route('events.index', '/events', EventListHandler::class));
+        // 0.7: the calendar is the same for every visitor, so it opts into the page cache.
+        $registrar->routes()->add(new Route('events.calendar', '/events/calendar', EventCalendarHandler::class, ['GET', 'HEAD'], cacheable: true));
         $registrar->routes()->add(new Route(
             'admin.events.edit',
             '/admin/events/{id}',

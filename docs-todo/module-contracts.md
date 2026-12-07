@@ -1,4 +1,4 @@
-# Module contracts (0.6)
+# Module contracts (0.7)
 
 ## What it does
 
@@ -186,6 +186,21 @@ Core's ADR-0075 (privacy model) and ADR-0077 (this contract). Plain language, no
   `Money` (integer minor units + ISO 4217 code) and `MoneyFormatter` (by the currency, the same in every locale).
   `SiteLanguages`: `isMultilingual()`, `locales()`, `default()`; hide language UI on a single-locale site. ADR-0080.
 
+## Page cache and read cache (0.7)
+
+- `Routing\Route` takes `cacheable` (default `false`): nothing a module renders is kept in the page cache unless
+  its route opts in. Only a public `GET` route can (no `permission`, not under `/admin`). Core still never stores
+  an answer to a signed-in person, one that sets a cookie or says `private` / `no-store`, or one to a request whose
+  query string the route uses.
+- `Cache\CacheTags`: the tags of one response. `CacheTags::of($request)->add(...)` in a handler; helpers `page()`,
+  `menu()`, `module()`; a tag is `kind:id` (`page:12`, `menu:main`, `acme_event:42`). Core adds `module:<id>` to
+  every response of a module route.
+- `Cache\PageCachePurger` (site container): `purgeTags(...)` and `purgeSite()`. Core purges on its own for pages,
+  menus, settings, the site profile, themes, modules, languages, redirects and media; a module purges its own tags.
+- `Cache\ReadCache` (site container): `get($module, $key, $compute, $tags, $ttl)`, `delete()`, `clear()`; per
+  site and per module, dropped with the module's tag and with any tag given. Never for personal data.
+- Event `PageCachePurged` (tags, or the whole site; the admin who cleared it, if any). ADR-0097.
+
 ## Accessibility
 
 - `BlockType::render()` must meet WCAG 2.2 AA and escape output; `renderMarkdown()` gives a text alternative
@@ -208,13 +223,13 @@ Interfaces that modules implement (`ModuleInterface`, `BlockType`, `A11yRule`, `
 major release. Interfaces that core implements (`ModuleRegistrar`, the
 sub-registrars, `BlockContext`, `CommandInput`, `CommandOutput`, `DashboardContext`, `AssistantContext`, `Screens`,
 `SettingValues`, `AuditTrail`, `ConsentManager`, `PlaceholderContext`, `LocaleFormats`, `MoneyFormatter`,
-`SiteLanguages`) may gain methods in a minor release. `tests/Unit/Contract/ContractShapeTest.php` pins the 0.4, 0.5
-and 0.6 shapes.
+`SiteLanguages`, `PageCachePurger`, `ReadCache`) may gain methods in a minor release.
+`tests/Unit/Contract/ContractShapeTest.php` pins the 0.4, 0.5, 0.6 and 0.7 shapes.
 
 ## Code and tests
 
 - Contracts: `src/`
 - Contract tests with fake modules and in-memory registrars: `tests/Unit/Contract/` (registration, search,
-  dashboard, assistant, privacy and formats, shapes), fakes in `tests/Fake/` (an in-memory search back-end and an echo assistant
+  dashboard, assistant, privacy and formats, cache, shapes), fakes in `tests/Fake/` (an in-memory search back-end and an echo assistant
   provider in `tests/Fake/Labs/`)
 - Value object tests: `tests/Unit/`

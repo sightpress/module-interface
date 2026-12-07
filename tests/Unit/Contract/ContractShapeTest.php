@@ -48,6 +48,9 @@ use SightPress\Module\Event\PageTransitioned;
 use SightPress\Module\Http\AdminScreen;
 use SightPress\Module\Http\PublicScreen;
 use SightPress\Module\Http\Screens;
+use SightPress\Module\Cache\PageCachePurger;
+use SightPress\Module\Cache\ReadCache;
+use SightPress\Module\Event\PageCachePurged;
 use SightPress\Module\Registrar\BlockTypeRegistrar;
 use SightPress\Module\Registrar\ScheduleRegistrar;
 use SightPress\Module\Registrar\SeoRegistrar;
@@ -99,7 +102,7 @@ use SightPress\Module\Registrar\PrivacyRegistrar;
 use SightPress\Module\Site\SiteLanguages;
 
 /**
- * Pins the shape of the 0.4, 0.5 and 0.6 contracts, so a change shows up in review: adding a constructor argument at the end
+ * Pins the shape of the 0.4, 0.5, 0.6 and 0.7 contracts, so a change shows up in review: adding a constructor argument at the end
  * (with a default) or a method to a core-implemented interface is a minor release; renaming, reordering or
  * removing anything, or adding a method to an interface that modules implement, is a major one.
  */
@@ -143,7 +146,8 @@ final class ContractShapeTest extends TestCase
         yield 'SmsConnection' => [SmsConnection::class, ['key', '?account', '?region', '?sender']];
         yield 'SmsReceipt' => [SmsReceipt::class, ['messageId', 'status', 'at', '?reason']];
         yield 'SmsOptChange' => [SmsOptChange::class, ['from', 'stopped', 'at']];
-        yield 'Route' => [Route::class, ['name', 'path', 'handler', '?methods', '?middleware', '?permission', '?critical']];
+        yield 'Route' => [Route::class, ['name', 'path', 'handler', '?methods', '?middleware', '?permission', '?critical', '?cacheable']];
+        yield 'PageCachePurged' => [PageCachePurged::class, ['tags', 'wholeSite', '?actorId']];
         yield 'PageTransitioned' => [PageTransitioned::class, ['pageId', 'transition', 'from', 'to', 'actorId', '?comment']];
         yield 'UserRef' => [UserRef::class, ['userId', 'email', '?phone']];
         yield 'Retention' => [Retention::class, ['?days', '?setting']];
@@ -227,6 +231,8 @@ final class ContractShapeTest extends TestCase
         yield 'LocaleFormats' => [LocaleFormats::class, ['locale(): string', 'timeZone(): DateTimeZone', 'withLocale(locale): SightPress\\Module\\Locale\\LocaleFormats', 'date(value, ?style): string', 'time(value, ?style): string', 'dateTime(value, ?dateStyle, ?timeStyle): string', 'monthName(month, ?width, ?standAlone): string', 'weekdayName(isoDay, ?width, ?standAlone): string', 'firstDayOfWeek(): int', 'number(value, ?fractionDigits): string', 'percent(ratio, ?fractionDigits): string', 'fileSize(bytes): string']];
         yield 'MoneyFormatter' => [MoneyFormatter::class, ['format(money): string']];
         yield 'SiteLanguages' => [SiteLanguages::class, ['isMultilingual(): bool', 'locales(): array', 'default(): string']];
+        yield 'PageCachePurger' => [PageCachePurger::class, ['purgeTags(?tags): void', 'purgeSite(): void']];
+        yield 'ReadCache' => [ReadCache::class, ['get(module, key, compute, ?tags, ?ttl): mixed', 'delete(module, ?keys): void', 'clear(module): void']];
     }
 
     /**

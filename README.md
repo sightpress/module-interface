@@ -52,8 +52,11 @@ It is versioned on its own, with strict semantic versioning: a new major version
 - `Block\CodeLanguage`, `CodeHighlighter`, `CodeToken`: extra languages for the `code` block.
 - `Locale\LocaleFormats`, `Money\Money` + `MoneyFormatter`, `Site\SiteLanguages`: dates, numbers and calendar
   names in the format locale, money by its own currency, and whether the site has more than one language.
-- Value objects: `Routing\Route` (with an optional `permission` that core checks and a `critical` flag for
-  two-step confirmation), `Access\Permission`, `Admin\AdminMenuItem`, `Setting\Setting`,
+- `Cache\*`: the page cache and a read cache. A public route opts in with `Route(cacheable: true)` and tags what it
+  shows with `CacheTags`; `PageCachePurger` drops tagged pages or the whole site; `ReadCache` keeps a module's
+  settings and lookups per site. Event `PageCachePurged`.
+- Value objects: `Routing\Route` (with an optional `permission` that core checks, a `critical` flag for
+  two-step confirmation and `cacheable` for the page cache), `Access\Permission`, `Admin\AdminMenuItem`, `Setting\Setting`,
   `Console\CommandParameter`; plus `Migration\MigrationProvider` and the `Console\Command` contract.
 
 `Access\Permission::$allowedOnSignUp` (default `false`) marks the permissions that a role given to people who
@@ -66,7 +69,7 @@ Interfaces that modules implement change only in a major release. Interfaces tha
 `Block\BlockContext`, `Console\CommandInput`, `Console\CommandOutput`, `Dashboard\DashboardContext`,
 `Assistant\AssistantContext`, `Http\Screens`, `Setting\SettingValues`, `Audit\AuditTrail`,
 `Privacy\ConsentManager`, `Placeholder\PlaceholderContext`, `Locale\LocaleFormats`, `Money\MoneyFormatter` and
-`Site\SiteLanguages`) may gain methods in a minor release, so modules must not implement them.
+`Site\SiteLanguages`, `Cache\PageCachePurger` and `Cache\ReadCache`) may gain methods in a minor release, so modules must not implement them.
 
 ## Requirements
 

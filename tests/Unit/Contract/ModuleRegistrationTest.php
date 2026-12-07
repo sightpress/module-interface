@@ -65,7 +65,9 @@ final class ModuleRegistrationTest extends TestCase
         self::assertFalse($registrar->services->services['acme.events.clock']['public']);
         self::assertNotNull($registrar->services->services['acme.events.clock']['factory']);
 
-        self::assertSame(['events.index', 'admin.events.edit', 'admin.events.delete'], array_keys($registrar->routes->routes));
+        self::assertSame(['events.index', 'events.calendar', 'admin.events.edit', 'admin.events.delete'], array_keys($registrar->routes->routes));
+        self::assertFalse($registrar->routes->routes['events.index']->cacheable, 'a module route is never cached unless it says so');
+        self::assertTrue($registrar->routes->routes['events.calendar']->cacheable);
         $edit = $registrar->routes->routes['admin.events.edit'];
         self::assertSame(EventListHandler::class, $edit->handler);
         self::assertSame(['GET', 'POST'], $edit->methods);
