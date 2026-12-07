@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/sightpress/module-interface/compare/0.6.0...0.7.0) (2026-12-07)
+
+
+### Features
+
+* module-interface 0.7 cache contract: cache tags, page cache purger, read cache and cacheable routes (MI-0.7) ([#21](https://github.com/sightpress/module-interface/issues/21)) ([d273b98](https://github.com/sightpress/module-interface/commit/d273b98624a9664315dccb19cf9f59b05965fd0f))
+
 ## [0.6.0](https://github.com/sightpress/module-interface/compare/0.5.0...0.6.0) (2026-11-27)
 
 
